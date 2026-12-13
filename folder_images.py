@@ -1,6 +1,7 @@
 """Create a 10x10 sticker sheet from a folder of image files."""
 
 import argparse
+import random
 import re
 import sys
 from pathlib import Path
@@ -59,7 +60,9 @@ def _write_cutlines(path: Path, rectangles: list[tuple[int, int, int, int]]) -> 
     path.write_text("\n".join(svg), encoding="utf-8")
 
 
-def process_folder(source: Path, output: Path) -> tuple[int, list[str]]:
+def process_folder(
+    source: Path, output: Path, randomize: bool = False
+) -> tuple[int, list[str]]:
     """Build the existing 2500px 10x10 sheet from images directly in source."""
     if not source.is_dir():
         raise NotADirectoryError(f"Image folder does not exist: {source}")
@@ -72,6 +75,8 @@ def process_folder(source: Path, output: Path) -> tuple[int, list[str]]:
         ),
         key=lambda path: path.name.casefold(),
     )
+    if randomize:
+        random.shuffle(paths)
     if not paths:
         raise ValueError(f"No supported images found in: {source}")
 
@@ -152,6 +157,11 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help=f"output folder (default: <image folder>\\{OUTPUT_NAME})",
     )
+    parser.add_argument(
+        "--randomize",
+        action="store_true",
+        help="shuffle the image order before placing images on the sheet",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -160,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
             print("No folder selected.")
             return 0
         output = args.output or source / OUTPUT_NAME
-        count, skipped = process_folder(source, output)
+        count, skipped = process_folder(source, output, randomize=args.randomize)
     except (FileNotFoundError, NotADirectoryError, RuntimeError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

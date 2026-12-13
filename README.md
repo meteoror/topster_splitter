@@ -11,8 +11,15 @@ directly, like so:
 python folder_images.py "C:\path\to\my-images"
 ```
 
+add `--randomize` to shuffle the images before placing them on the sheet:
+
+```text
+python folder_images.py "C:\path\to\my-images" --randomize
+```
+
 the script reads supported image files directly in that folder (not its
-subfolders) sorted by filename. center-crops non-square images, applies
+subfolders), sorted by filename by default (w/ `--randomize`, it shuffles
+that order) center-crops non-square images, applies
 EXIF orientation, composites transparency onto white, and fits each image to
 the existing 250x250 cell. supports PNG, JPEG, GIF, BMP, TIFF, and WebP
 images. unused cells remain white

@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -75,6 +76,26 @@ class ProcessFolderTests(unittest.TestCase):
 
             with self.assertRaisesRegex(ValueError, "at most 100"):
                 process_folder(source, root / "output")
+
+    def test_randomize_flag_shuffles_image_placement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "input"
+            source.mkdir()
+            Image.new("RGB", (10, 10), "red").save(source / "a.png")
+            Image.new("RGB", (10, 10), "blue").save(source / "b.png")
+
+            with patch(
+                "folder_images.random.shuffle",
+                side_effect=lambda paths: paths.reverse(),
+            ) as shuffle:
+                process_folder(source, root / "output", randomize=True)
+
+            shuffle.assert_called_once()
+            with Image.open(
+                root / "output" / "individual" / "sticker_001.png"
+            ) as first:
+                self.assertEqual(first.getpixel((CELL // 2, CELL // 2)), (0, 0, 255))
 
 
 if __name__ == "__main__":
