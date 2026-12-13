@@ -1,6 +1,7 @@
-"""Create a 10x10 sticker sheet from a folder of image files."""
+"""Create a square sticker board from a folder of image files."""
 
 import argparse
+import math
 import random
 import re
 import sys
@@ -9,9 +10,9 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 
-SIZE = 2500
-GRID = 10
-CELL = SIZE // GRID
+REFERENCE_SIZE = 2500
+REFERENCE_GRID = 10
+CELL = REFERENCE_SIZE // REFERENCE_GRID
 GAP = 15
 STICKER = CELL - GAP
 OUTPUT_NAME = "stickers_custom"
@@ -44,11 +45,14 @@ def _read_square(path: Path) -> Image.Image:
     return image.resize((CELL, CELL), Image.Resampling.LANCZOS)
 
 
-def _write_cutlines(path: Path, rectangles: list[tuple[int, int, int, int]]) -> None:
+def _write_cutlines(
+    path: Path, rectangles: list[tuple[int, int, int, int]], size: int
+) -> None:
+    sheet_inches = size / 250
     svg = [
         '<svg xmlns="http://www.w3.org/2000/svg"',
-        ' width="10in" height="10in"',
-        ' viewBox="0 0 2500 2500">',
+        f' width="{sheet_inches:g}in" height="{sheet_inches:g}in"',
+        f' viewBox="0 0 {size} {size}">',
     ]
     for x1, y1, x2, y2 in rectangles:
         svg.append(
@@ -61,9 +65,12 @@ def _write_cutlines(path: Path, rectangles: list[tuple[int, int, int, int]]) -> 
 
 
 def process_folder(
-    source: Path, output: Path, randomize: bool = False
+    source: Path,
+    output: Path,
+    randomize: bool = False,
+    moodboard_only: bool = False,
 ) -> tuple[int, list[str]]:
-    """Build the existing 2500px 10x10 sheet from images directly in source."""
+    """Build a square sticker sheet sized to fit images directly in source."""
     if not source.is_dir():
         raise NotADirectoryError(f"Image folder does not exist: {source}")
 
@@ -91,37 +98,41 @@ def process_folder(
     if not images:
         details = f" Unreadable files: {', '.join(skipped)}." if skipped else ""
         raise ValueError(f"No readable supported images found in: {source}.{details}")
-    if len(images) > GRID * GRID:
-        raise ValueError(
-            f"Found {len(images)} readable images; the 10x10 layout supports "
-            f"at most {GRID * GRID}."
-        )
-
+    grid = math.isqrt(len(images) - 1) + 1
+    sheet_size = grid * CELL
     individual = output / "individual"
-    individual.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
 
-    # Remove only prior files produced by this script so smaller reruns don't
-    # leave misleading extra stickers in the generated output.
-    for existing in individual.glob("sticker_*.png"):
-        if re.fullmatch(r"sticker_\d{3}\.png", existing.name):
-            existing.unlink()
+    if individual.is_dir():
+        for existing in individual.glob("sticker_*.png"):
+            if re.fullmatch(r"sticker_\d{3,}\.png", existing.name):
+                existing.unlink()
+        if moodboard_only and not any(individual.iterdir()):
+            individual.rmdir()
+    if moodboard_only:
+        cutlines_path = output / "cutlines.svg"
+        if cutlines_path.exists():
+            cutlines_path.unlink()
+    else:
+        individual.mkdir(parents=True, exist_ok=True)
 
-    sheet = Image.new("RGB", (SIZE, SIZE), "white")
+    sheet = Image.new("RGB", (sheet_size, sheet_size), "white")
     cutlines = []
 
     for index, square in enumerate(images, start=1):
-        square.save(individual / f"sticker_{index:03}.png")
+        if not moodboard_only:
+            square.save(individual / f"sticker_{index:03}.png")
         sticker = square.resize((STICKER, STICKER), Image.Resampling.LANCZOS)
 
-        row, col = divmod(index - 1, GRID)
+        row, col = divmod(index - 1, grid)
         x = col * CELL + GAP // 2
         y = row * CELL + GAP // 2
         sheet.paste(sticker, (x, y))
         cutlines.append((x, y, x + STICKER, y + STICKER))
 
     sheet.save(output / "design.png", dpi=(250, 250))
-    _write_cutlines(output / "cutlines.svg", cutlines)
+    if not moodboard_only:
+        _write_cutlines(output / "cutlines.svg", cutlines, sheet_size)
     return len(images), skipped
 
 
@@ -145,7 +156,7 @@ def _choose_folder() -> Path | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Crop images from a folder into the existing 10x10 sticker layout."
+        description="Crop images from a folder into an automatically sized square layout."
     )
     parser.add_argument(
         "folder",
@@ -162,6 +173,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="shuffle the image order before placing images on the sheet",
     )
+    parser.add_argument(
+        "--moodboard_only",
+        action="store_true",
+        help="only generate design.png; remove individual stickers and cutlines",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -170,12 +186,18 @@ def main(argv: list[str] | None = None) -> int:
             print("No folder selected.")
             return 0
         output = args.output or source / OUTPUT_NAME
-        count, skipped = process_folder(source, output, randomize=args.randomize)
+        count, skipped = process_folder(
+            source,
+            output,
+            randomize=args.randomize,
+            moodboard_only=args.moodboard_only,
+        )
     except (FileNotFoundError, NotADirectoryError, RuntimeError, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    print(f"Created a 10x10 sticker sheet with {count} image(s) in: {output}")
+    grid = math.isqrt(count - 1) + 1
+    print(f"Created a {grid}x{grid} sheet with {count} image(s) in: {output}")
     if skipped:
         print(f"Skipped unreadable image(s): {', '.join(skipped)}")
     return 0
