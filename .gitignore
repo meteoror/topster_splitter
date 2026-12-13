@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+.npm
+.eslintcache
+
+# outputs
+dist/
+dist-ssr/
+.vite/
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+*.local
+
+# ts
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# logs
+logs
+*.log
+npm-debug.log*
+
+# editor files (just in case!!!!)
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
