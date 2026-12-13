@@ -1,30 +1,28 @@
-# Topster splitter
+# pseudo-topster splitter
 
-The existing scripts split `topster.png` into either one 10x10 sticker sheet
-(`10by10.py`) or four 5x5 sheets (`4_5by5.py`).
+this began as a tool to export sheets of images from (site) into sticker sheets for acggoods, but now it's more of a moodboard-maker thing. no ui yet, however, which i'll probably make a new project for anyways
 
-## Build a sheet from a folder of images
+## sheet from a folder of images
 
-Run `python folder_images.py` to open a folder picker, or pass the image folder
-directly:
+run `python folder_images.py` to open a folder picker, or pass the image folder
+directly, like so:
 
 ```text
 python folder_images.py "C:\path\to\my-images"
 ```
 
-The script reads supported image files directly in that folder (not its
-subfolders), sorted by filename. It center-crops non-square images, applies
+the script reads supported image files directly in that folder (not its
+subfolders) sorted by filename. center-crops non-square images, applies
 EXIF orientation, composites transparency onto white, and fits each image to
-the existing 250x250 cell. It supports PNG, JPEG, GIF, BMP, TIFF, and WebP
-images. Unreadable images are skipped and reported. The 10x10 sheet supports
-up to 100 readable images; unused cells remain white.
+the existing 250x250 cell. supports PNG, JPEG, GIF, BMP, TIFF, and WebP
+images. unused cells remain white
 
-By default, the generated `design.png`, `cutlines.svg`, and square
+the generated `design.png`, `cutlines.svg`, and square
 `individual/sticker_NNN.png` images are saved in a `stickers_custom` folder
-inside the selected image folder. To choose another destination:
+inside the selected image folder. you can however pass
 
 ```text
 python folder_images.py "C:\path\to\my-images" --output "C:\path\to\output"
 ```
 
-The original splitter scripts and their output folders are not changed.
+other program is for the like hyperspecific purposes i had previously  
